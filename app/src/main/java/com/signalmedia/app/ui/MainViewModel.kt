@@ -1,10 +1,14 @@
 package com.signalmedia.app.ui
 
 import android.app.Application
+import android.content.Context
+import android.content.Intent
+import androidx.core.content.FileProvider
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.signalmedia.app.SignalMediaApp
 import com.signalmedia.app.data.AppSettings
+import com.signalmedia.app.log.AppLogger
 import com.signalmedia.app.media.MediaControllerManager
 import com.signalmedia.app.permission.Permissions
 import com.signalmedia.app.service.ServiceStatusHolder
@@ -66,7 +70,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun setSpeedThreshold(value: Float) {
-        viewModelScope.launch { repo.setSpeedThresholdMps(value) }
+        viewModelScope.launch { repo.setSpeedThresholdKmh(value) }
     }
 
     fun setStopDuration(value: Int) {
@@ -90,5 +94,23 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             if (allowed) current.add(packageName) else current.remove(packageName)
             repo.setAllowedPackages(current)
         }
+    }
+
+    fun exportAndShareLog(context: Context) {
+        val file = AppLogger.export(context)
+        val uri = FileProvider.getUriForFile(context, "com.signalmedia.app.fileprovider", file)
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        val chooser = Intent.createChooser(intent, "ログの共有").apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(chooser)
+    }
+
+    fun clearLog() {
+        AppLogger.clear()
     }
 }

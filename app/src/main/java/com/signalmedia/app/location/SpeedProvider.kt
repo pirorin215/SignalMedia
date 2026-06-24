@@ -15,10 +15,11 @@ import com.google.android.gms.location.Priority
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import com.signalmedia.app.log.AppLogger
 
 /** 1 サンプルの速度情報。 */
 data class SpeedSample(
-    val speedMps: Float,
+    val speedKmh: Float,
     val hasSpeed: Boolean,
     val accuracyM: Float,
     val timestampMs: Long,
@@ -39,17 +40,18 @@ class SpeedProvider(private val context: Context) {
     private val callback = object : LocationCallback() {
         override fun onLocationResult(result: LocationResult) {
             val loc = result.lastLocation ?: return
-            android.util.Log.d(
-                "SignalMedia/Speed",
-                "speed=%.2f m/s acc=%.0f m hasSpeed=%b".format(
-                    loc.speed,
+            val speedKmh = loc.speed * 3.6f
+            AppLogger.d(
+                "Speed",
+                "speed=%.1f km/h acc=%.0f m hasSpeed=%b".format(
+                    speedKmh,
                     if (loc.hasAccuracy()) loc.accuracy else -1f,
                     loc.hasSpeed()
                 )
             )
             _samples.tryEmit(
                 SpeedSample(
-                    speedMps = loc.speed,
+                    speedKmh = speedKmh,
                     hasSpeed = loc.hasSpeed(),
                     accuracyM = if (loc.hasAccuracy()) loc.accuracy else -1f,
                     timestampMs = if (loc.elapsedRealtimeNanos > 0) {

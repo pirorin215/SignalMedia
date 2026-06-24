@@ -33,7 +33,7 @@ import kotlinx.coroutines.launch
 data class ServiceStatus(
     val running: Boolean = false,
     val motionState: MotionState = MotionState.UNKNOWN,
-    val speedMps: Float = 0f,
+    val speedKmh: Float = 0f,
     val accuracyM: Float = -1f,
     val targetPackage: String? = null,
     val lastAction: String? = null,
@@ -64,8 +64,8 @@ class SignalMediaService : Service() {
         const val ACTION_STOP = "com.signalmedia.app.action.STOP"
         private const val NOTIF_ID = 1001
         private const val CHANNEL_ID = "signal_media_service"
-        /** 速度ヒステリシス幅 [m/s]。停車閾値にこれを足した値で走行に切り替える。 */
-        private const val HYSTERESIS_MPS = 0.5f
+        /** 速度ヒステリシス幅 [km/h]。停車閾値にこれを足した値で走行に切り替える。 */
+        private const val HYSTERESIS_KMH = 1.8f
 
         fun start(context: Context) {
             ContextCompat.startForegroundService(
@@ -135,10 +135,10 @@ class SignalMediaService : Service() {
         sampleJob = scope.launch {
             speedProvider.samples.collect { sample ->
                 ServiceStatusHolder.update {
-                    it.copy(speedMps = sample.speedMps, accuracyM = sample.accuracyM)
+                    it.copy(speedKmh = sample.speedKmh, accuracyM = sample.accuracyM)
                 }
                 val d = detector ?: return@collect
-                val changed = d.onSample(sample.speedMps, sample.hasSpeed, sample.timestampMs)
+                val changed = d.onSample(sample.speedKmh, sample.hasSpeed, sample.timestampMs)
                 if (changed != null) onMotionChanged(changed)
             }
         }
@@ -157,13 +157,13 @@ class SignalMediaService : Service() {
     private fun applySettings(s: AppSettings) {
         currentSettings = s
         val d = detector ?: MotionDetector(
-            stopThresholdMps = s.speedThresholdMps,
-            moveThresholdMps = s.speedThresholdMps + HYSTERESIS_MPS,
+            stopThresholdKmh = s.speedThresholdKmh,
+            moveThresholdKmh = s.speedThresholdKmh + HYSTERESIS_KMH,
             stopDurationMs = s.stopDurationSec * 1000L,
         ).also { detector = it }
         // 設定変更時も判定状態は引き継ぐ（プロパティのみ更新）
-        d.stopThresholdMps = s.speedThresholdMps
-        d.moveThresholdMps = s.speedThresholdMps + HYSTERESIS_MPS
+        d.stopThresholdKmh = s.speedThresholdKmh
+        d.moveThresholdKmh = s.speedThresholdKmh + HYSTERESIS_KMH
         d.stopDurationMs = s.stopDurationSec * 1000L
     }
 

@@ -96,7 +96,7 @@ fun MainScreen(viewModel: MainViewModel) {
                 )
             }
             item { SettingsCard(settings, activePackages, viewModel) }
-            item { InfoCard() }
+            item { DebugLogCard(viewModel) }
         }
     }
 }
@@ -166,8 +166,7 @@ private fun StatusCard(status: ServiceStatus) {
                 Spacer(Modifier.size(8.dp))
                 Text(motionText(status.motionState), fontWeight = FontWeight.Medium)
             }
-            val kmh = status.speedMps * 3.6f
-            Text("速度: ${"%.1f".format(kmh)} km/h")
+            Text("速度: ${"%.1f".format(status.speedKmh)} km/h")
             Text("GPS 精度: ${if (status.accuracyM >= 0) "${status.accuracyM.roundToInt()} m" else "-"}")
             Text("対象アプリ: ${status.targetPackage ?: "-"}")
             Text("最終アクション: ${status.lastAction ?: "-"}")
@@ -235,15 +234,15 @@ private fun SettingsCard(
             Spacer(Modifier.size(4.dp))
 
             // 速度閾値（ドラッグ中はローカル、離した時に保存）
-            var speed by remember(settings.speedThresholdMps) {
-                mutableStateOf(settings.speedThresholdMps)
+            var speed by remember(settings.speedThresholdKmh) {
+                mutableStateOf(settings.speedThresholdKmh)
             }
-            Text("停車判定速度: ${"%.1f".format(speed)} m/s（約 ${(speed * 3.6).roundToInt()} km/h）")
+            Text("停車判定速度: ${"%.1f".format(speed)} km/h")
             Slider(
                 value = speed,
                 onValueChange = { speed = it },
                 onValueChangeFinished = { vm.setSpeedThreshold(speed) },
-                valueRange = 0.5f..5.0f,
+                valueRange = 0.5f..60.0f,
             )
 
             // 停車確定時間
@@ -290,29 +289,6 @@ private fun SettingsCard(
     }
 }
 
-@Composable
-private fun InfoCard() {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
-        )
-    ) {
-        Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("使い方", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-            Text(
-                "信号待ちなどで停車を検知すると YouTube 等のメディアを自動再生し、" +
-                    "発進すると一時停止します。GPS 速度で判定するためスマホ単独で動作します。",
-                fontSize = 13.sp
-            )
-            Text(
-                "バイク・車での利用を想定。走行中はナビ等で画面を ON に保ってください。",
-                fontSize = 13.sp
-            )
-        }
-    }
-}
-
 private fun motionColor(state: MotionState): Color = when (state) {
     MotionState.STOPPED -> Color(0xFF43A047)
     MotionState.MOVING -> Color(0xFFE53935)
@@ -323,4 +299,36 @@ private fun motionText(state: MotionState): String = when (state) {
     MotionState.STOPPED -> "停車（メディア再生）"
     MotionState.MOVING -> "走行（メディア停止）"
     MotionState.UNKNOWN -> "待機中"
+}
+
+@Composable
+private fun DebugLogCard(vm: MainViewModel) {
+    val context = LocalContext.current
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("デバッグログ", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+            Text(
+                "動作ログ（位置情報、速度判定、メディア制御など）を一時的に蓄積しています。検証や問題の報告にご利用ください。",
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                TextButton(
+                    onClick = { vm.exportAndShareLog(context) },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("ログを共有")
+                }
+                TextButton(
+                    onClick = { vm.clearLog() },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("ログをクリア", color = MaterialTheme.colorScheme.error)
+                }
+            }
+        }
+    }
 }

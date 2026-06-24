@@ -17,8 +17,8 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(na
 /** アプリの全設定。デフォルト値は信号待ち検知の実用的な初期値。 */
 data class AppSettings(
     val enabled: Boolean = false,
-    /** 停車判定の速度閾値 [m/s]。これ未満が継続すると停車候補。 */
-    val speedThresholdMps: Float = 1.5f,
+    /** 停車判定の速度閾値 [km/h]。これ未満が継続すると停車候補。 */
+    val speedThresholdKmh: Float = 5.4f,
     /** 停車確定までの継続時間 [秒]。 */
     val stopDurationSec: Int = 3,
     /** 制御対象メディアアプリのパッケージ名許可リスト。空 = 全セッション対象。 */
@@ -28,9 +28,11 @@ data class AppSettings(
 class SettingsRepository(private val context: Context) {
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { p ->
+        val oldSpeedMps = p[KEY_SPEED_OLD]
+        val speedKmh = p[KEY_SPEED_KMH] ?: oldSpeedMps?.let { it * 3.6f } ?: 5.4f
         AppSettings(
             enabled = p[KEY_ENABLED] ?: false,
-            speedThresholdMps = p[KEY_SPEED] ?: 1.5f,
+            speedThresholdKmh = speedKmh,
             stopDurationSec = p[KEY_STOP_SEC] ?: 3,
             allowedPackages = p[KEY_PACKAGES] ?: emptySet(),
         )
@@ -40,8 +42,8 @@ class SettingsRepository(private val context: Context) {
         context.dataStore.edit { it[KEY_ENABLED] = value }
     }
 
-    suspend fun setSpeedThresholdMps(value: Float) {
-        context.dataStore.edit { it[KEY_SPEED] = value }
+    suspend fun setSpeedThresholdKmh(value: Float) {
+        context.dataStore.edit { it[KEY_SPEED_KMH] = value }
     }
 
     suspend fun setStopDurationSec(value: Int) {
@@ -54,7 +56,8 @@ class SettingsRepository(private val context: Context) {
 
     companion object {
         private val KEY_ENABLED = booleanPreferencesKey("enabled")
-        private val KEY_SPEED = floatPreferencesKey("speed_threshold_mps")
+        private val KEY_SPEED_KMH = floatPreferencesKey("speed_threshold_kmh")
+        private val KEY_SPEED_OLD = floatPreferencesKey("speed_threshold_mps")
         private val KEY_STOP_SEC = intPreferencesKey("stop_duration_sec")
         private val KEY_PACKAGES = stringSetPreferencesKey("allowed_packages")
     }
