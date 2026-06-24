@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">SignalMedia</string>
+
+    <!-- Foreground service notification -->
+    <string name="notif_channel_id">signal_media_service</string>
+    <string name="notif_channel_name">信号待ちメディア制御</string>
+    <string name="notif_title">SignalMedia 動作中</string>
+    <string name="notif_text_running">走行中（メディア停止）</string>
+    <string name="notif_text_stopped">停車検知（メディア再生）</string>
+    <string name="notif_text_idle">停車を監視中</string>
+</resources>

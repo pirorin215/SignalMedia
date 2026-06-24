@@ -1,0 +1,21 @@
+# Gradle
+.gradle/
+build/
+
+# Local configuration (sdk path, etc)
+local.properties
+
+# IntelliJ / Android Studio
+*.iml
+.idea/
+.DS_Store
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Keystore
+*.jks
+*.keystore
+
+# Kotlin
+.kotlin/
