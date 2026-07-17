@@ -233,11 +233,11 @@ private fun SettingsCard(
             Text("動作設定", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
             Spacer(Modifier.size(4.dp))
 
-            // 速度閾値（ドラッグ中はローカル、離した時に保存）
+            // 再生停止速度（ドラッグ中はローカル、離した時に保存）
             var speed by remember(settings.speedThresholdKmh) {
                 mutableStateOf(settings.speedThresholdKmh)
             }
-            Text("停車判定速度: ${"%.1f".format(speed)} km/h")
+            Text("再生停止速度: ${"%.1f".format(speed)} km/h")
             Slider(
                 value = speed,
                 onValueChange = { speed = it },
@@ -245,11 +245,11 @@ private fun SettingsCard(
                 valueRange = 0.5f..60.0f,
             )
 
-            // 停車確定時間
+            // 再生/一時停止 判定時間
             var duration by remember(settings.stopDurationSec) {
                 mutableStateOf(settings.stopDurationSec.toFloat())
             }
-            Text("停車確定時間: ${duration.roundToInt()} 秒")
+            Text("再生/一時停止 判定時間: ${duration.roundToInt()} 秒")
             Slider(
                 value = duration,
                 onValueChange = { duration = it },

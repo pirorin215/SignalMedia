@@ -17,9 +17,9 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(na
 /** アプリの全設定。デフォルト値は信号待ち検知の実用的な初期値。 */
 data class AppSettings(
     val enabled: Boolean = false,
-    /** 停車判定の速度閾値 [km/h]。これ未満が継続すると停車候補。 */
+    /** 再生停止の速度閾値 [km/h]。これ未満が継続すると停車候補。 */
     val speedThresholdKmh: Float = 5.4f,
-    /** 停車確定までの継続時間 [秒]。 */
+    /** 再生/一時停止判定の継続時間 [秒]。 */
     val stopDurationSec: Int = 3,
     /** 制御対象メディアアプリのパッケージ名許可リスト。空 = 全セッション対象。 */
     val allowedPackages: Set<String> = emptySet(),
